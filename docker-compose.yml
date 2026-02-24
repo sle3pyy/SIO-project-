@@ -1,0 +1,31 @@
+services:
+  api:
+    build: .
+    container_name: secureshare-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////data/secureshare.db
+      - SIGNING_PRIVATE_KEY_PATH=/app/app/signing_keys/signing_private.pem
+      - SIGNING_PUBLIC_KEY_PATH=/app/app/signing_keys/signing_public.pem
+    volumes:
+      - secureshare-data:/data
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: secureshare-nginx
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deployment/certs/server.crt:/etc/nginx/certs/server.crt:ro
+      - ./deployment/certs/server.key:/etc/nginx/certs/server.key:ro
+    restart: unless-stopped
+
+volumes:
+  secureshare-data:
+    driver: local
